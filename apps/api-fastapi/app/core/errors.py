@@ -49,9 +49,18 @@ ERRORS: dict[ErrorCode, ErrorInfo] = {
 }
 
 
-def error_response(code: ErrorCode) -> JSONResponse:
+class HttpError(Exception):
+    def __init__(self, code: ErrorCode, details: object = None) -> None:
+        info = ERRORS[code]
+        super().__init__(info.message)
+        self.code = code
+        self.status = info.status
+        self.details = details
+
+
+def error_response(code: ErrorCode, details: object = None) -> JSONResponse:
     info = ERRORS[code]
-    return JSONResponse(
-        status_code=info.status,
-        content={"error": {"code": code, "message": info.message}},
-    )
+    error: dict[str, object] = {"code": code, "message": info.message}
+    if details is not None:
+        error["details"] = details
+    return JSONResponse(status_code=info.status, content={"error": error})
