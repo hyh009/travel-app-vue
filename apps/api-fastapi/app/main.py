@@ -19,3 +19,8 @@ async def http_error(_request: Request, exc: StarletteHTTPException):
     if exc.status_code == 404:
         return error_response(ErrorCode.NOT_FOUND)
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+
+@app.exception_handler(Exception)
+async def error_handler(_request: Request, _exc: Exception):
+    return error_response(ErrorCode.INTERNAL_ERROR)
