@@ -6,10 +6,24 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core.errors import ErrorCode, HttpError, error_response
 
 
+def field_errors(exc: RequestValidationError) -> dict[str, list[str]]:
+    result: dict[str, list[str]] = {}
+    for err in exc.errors():
+        field = str(err["loc"][-1])
+        result.setdefault(field, []).append(err["msg"])
+    return result
+
+
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
-    async def handle_validation_error(_request: Request, _exc: RequestValidationError):
-        return error_response(ErrorCode.VALIDATION_FAILED)
+    async def handle_validation_error(_request: Request, exc: RequestValidationError):
+        return error_response(
+            ErrorCode.VALIDATION_FAILED,
+            {
+                "fieldErrors": field_errors(exc),
+                "formErrors": [],
+            },
+        )
 
     @app.exception_handler(HttpError)
     async def handle_http_error(_request: Request, exc: HttpError):
