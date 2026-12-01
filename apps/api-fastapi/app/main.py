@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -7,6 +8,11 @@ from app.routers import health
 
 app = FastAPI()
 app.include_router(health.router)
+
+
+@app.exception_handler(RequestValidationError)
+async def handle_validation_error(_request: Request, _exc: RequestValidationError):
+    return error_response(ErrorCode.VALIDATION_FAILED)
 
 
 @app.exception_handler(HttpError)
